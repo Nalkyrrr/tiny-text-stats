@@ -5,8 +5,10 @@ import { pathToFileURL } from 'node:url';
 export function analyze(text) {
   const words = text.match(/[\p{L}\p{N}]+(?:['\u2019][\p{L}\p{N}]+)*/gu) ?? [];
   const normalized = text.replace(/\r\n?/g, '\n');
+  const graphemes = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].length;
   return {
     characters: [...text].length,
+    graphemes,
     words: words.length,
     lines: text.length === 0 ? 0 : normalized.split('\n').length - Number(normalized.endsWith('\n')),
     readingMinutes: words.length === 0 ? 0 : Math.ceil(words.length / 200),
@@ -29,6 +31,7 @@ export function run(args, read = file => readFileSync(file, 'utf8')) {
   const result = analyze(read(!args[0] || args[0] === '-' ? 0 : args[0]));
   return json ? JSON.stringify(result, null, 2) : [
     `Characters: ${result.characters}`,
+    `Graphemes: ${result.graphemes}`,
     `Words: ${result.words}`,
     `Lines: ${result.lines}`,
     `Reading time: ${result.readingMinutes} min`,

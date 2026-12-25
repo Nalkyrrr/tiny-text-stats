@@ -5,8 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { analyze, run } from './stats.js';
 
 test('handles empty input and Unicode code points', () => {
-  assert.deepEqual(analyze(''), { characters: 0, words: 0, lines: 0, readingMinutes: 0 });
-  assert.deepEqual(analyze('Hi \u{1F30D}!'), { characters: 5, words: 1, lines: 1, readingMinutes: 1 });
+  assert.deepEqual(analyze(''), { characters: 0, graphemes: 0, words: 0, lines: 0, readingMinutes: 0 });
+  assert.deepEqual(analyze('Hi \u{1F30D}!'), { characters: 5, graphemes: 5, words: 1, lines: 1, readingMinutes: 1 });
+  assert.equal(analyze('e\u0301').characters, 2);
+  assert.equal(analyze('e\u0301').graphemes, 1);
+  assert.equal(analyze('\u{1F469}\u200d\u{1F4BB}').characters, 3);
+  assert.equal(analyze('\u{1F469}\u200d\u{1F4BB}').graphemes, 1);
   assert.equal(analyze('caf\u00e9 can\u2019t stop 123').words, 4);
 });
 
@@ -29,6 +33,7 @@ test('supports JSON, standard input, and literal dash-prefixed paths', () => {
   assert.equal(JSON.parse(run(['--json'], read)).words, 2);
   assert.equal(reads[0], 0);
   assert.match(run(['--', '-notes.txt'], read), /Words: 2/);
+  assert.match(run([], () => '\u{1F469}\u200d\u{1F4BB}'), /Graphemes: 1/);
   assert.equal(reads[1], '-notes.txt');
   assert.throws(() => run(['--bad'], read), /Unknown flag/);
   assert.throws(() => run(['a', 'b'], read), /at most one/);
